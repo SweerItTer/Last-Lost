@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "width": 48,
+  "height": 64,
+  "anchor": [
+    24,
+    62
+  ],
+  "directions": [
+    "down",
+    "up",
+    "right",
+    "left"
+  ],
+  "actions": [
+    "idle",
+    "walk",
+    "sprint"
+  ],
+  "fps": [
+    4,
+    8,
+    12
+  ],
+  "frames": 4,
+  "name": "晚霞鲸"
+}

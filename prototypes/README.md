@@ -18,6 +18,6 @@
 | 任务 | 工具 |
 | ![任务](godot-preview/screenshots/tasks.png) | ![工具](godot-preview/screenshots/tools.png) |
 
-源工程和可执行文件保存在开发电脑上，当前没有完整可发布的源工程副本。待电脑上线、核对项目目录和资产授权后再补充；不能从截图反推实现，也不能用重写的样例冒充原始版本。任何第三方素材都应核对授权；无授权的不进入公开仓库。
+[查看源工程、运行方法和验证范围](godot-preview/source/)。用 Godot 4.5.1 标准版打开 [Relay/project.godot](godot-preview/source/Relay/project.godot)。此处归档的是当时的 GDScript 工程、配套资源和原有测试，含旧剧情与谜题答案。Windows 可执行文件、导出模板和旧版实验材料未收录。
 
 主创未认可候选版的美术、界面密度及叙事效果。正常游玩时长未实际验证；此前剧情任务图与故事是已否决/待重做的提案，不作为主线固定内容。

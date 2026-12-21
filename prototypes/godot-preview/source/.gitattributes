@@ -1,0 +1,6 @@
+# Preserve the original mixed line endings for SHA256SUMS.
+Relay/** -text
+Source/** -text
+skins/** -text
+docs/** -text
+Godot-LICENSE.txt -text
