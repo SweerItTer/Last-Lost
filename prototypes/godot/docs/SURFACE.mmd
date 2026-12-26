@@ -1,0 +1,113 @@
+flowchart TD
+S[启动并选择角色] --> A1
+subgraph CHA["A　初次上班"]
+A1["A1　补录预约时间"]:::main
+A1 --> A2
+A2["A2　编制物品索引"]:::main
+O1["O1　找不到的钥匙"]:::optional
+A2 -.-> O1
+A2 --> A3
+A2 --> A4
+A3["A3　核对重复邮件"]:::main
+A4["A4　补齐编号和日期"]:::main
+A3 -->|全部完成| A5
+A4 -->|全部完成| A5
+A5["A5　交表并开放复制"]:::main
+end
+subgraph CHB["B　原件和副本"]
+B1["B1　复制一份原件"]:::main
+B1 --> B2
+B2["B2　按编号补齐夹页"]:::main
+B2 --> B3
+B3["B3　选取整理方式"]:::main
+B3 -->|二选一| B4a
+B3 -->|二选一| B4b
+B4a["B4a　逐页验原件"]:::choice
+B4b["B4b　整套批处理"]:::choice
+B4a -->|任选其一完成| B5
+B4b -->|任选其一完成| B5
+B5["B5　装盒并开放移动"]:::main
+O2["O2　标签印错的小票"]:::optional
+B5 -.-> O2
+B5 --> B6
+B6["B6　调整委托偏好"]:::main
+end
+A5 --> B1
+subgraph CHC["C　归档"]
+C1["C1　重排三层货架"]:::main
+C1 --> C2
+C1 --> C3
+C2["C2　找同名异件"]:::main
+C3["C3　解开柜锁"]:::main
+C2 -->|全部完成| C4
+C3 -->|全部完成| C4
+C4["C4　处理状态冲突"]:::main
+C4 -->|二选一| C5a
+C4 -->|二选一| C5b
+C5a["C5a　保留并列备注"]:::choice
+C5b["C5b　采用最新口径"]:::choice
+C5a -->|任选其一完成| C6
+C5b -->|任选其一完成| C6
+C6["C6　定位材料并封存"]:::main
+O3["O3　旧播放器"]:::optional
+C6 -.-> O3
+end
+B6 --> C1
+subgraph CHD["D　维护"]
+D1["D1　比对版本差异"]:::main
+D1 --> D2
+D2["D2　跨房查找旧项目"]:::main
+D2 --> D3
+D2 --> D4
+D3["D3　核验只读缓存"]:::main
+D4["D4　修复灯与打印机"]:::main
+D3 -->|全部完成| D5
+D4 -->|全部完成| D5
+D5["D5　联合交付维修结果"]:::main
+D5 --> D6
+D6["D6　传输演练与加速"]:::main
+O4["O4　日程变更"]:::optional
+D6 -.-> O4
+end
+C6 --> D1
+subgraph CHE["E　交付"]
+E1["E1　分配文件目的地"]:::main
+E1 --> E2
+E2["E2　安排并发委托"]:::main
+E2 -->|二选一| E3a
+E2 -->|二选一| E3b
+E3a["E3a　逐份校验重试"]:::choice
+E3b["E3b　加速批次传输"]:::choice
+E3a -->|任选其一完成| E4
+E3b -->|任选其一完成| E4
+E4["E4　核对收件回执"]:::main
+E4 --> E5
+E5["E5　查看结果与回访"]:::main
+O5["O5　重复校验"]:::optional
+E5 -.-> O5
+E5 --> E6
+E6["E6　汇总三批交付"]:::main
+end
+D6 --> E1
+subgraph CHF["F　收工"]
+F1["F1　准备新工作区"]:::main
+F1 --> F2
+F1 --> F3
+F2["F2　对照旧时刻表"]:::main
+F3["F3　整理冲突备注"]:::main
+F2 -->|全部完成| F4
+F3 -->|全部完成| F4
+F4["F4　最后核账"]:::main
+F4 -->|二选一| F5a
+F4 -->|二选一| F5b
+F5a["F5a　保留本地副本"]:::choice
+F5b["F5b　交还工作区"]:::choice
+F5a -->|任选其一完成| F6
+F5b -->|任选其一完成| F6
+F6["F6　普通结局"]:::main
+end
+E6 --> F1
+classDef main fill:#e3f5ee,color:#13463d,stroke:#529887
+classDef choice fill:#ffecdf,color:#8b321b,stroke:#b04a25
+classDef optional fill:#f4e6f4,color:#532653,stroke:#805280
+classDef dark fill:#1c303f,color:#f1f2ee,stroke:#668092

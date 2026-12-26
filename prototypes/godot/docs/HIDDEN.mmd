@@ -1,0 +1,20 @@
+flowchart TD
+E5["E5　查看结果与回访"]:::main --> E6["E6　正常收尾"]:::main
+E5 -.主动尝试.-> H1
+H1["H1　脱离工作区"]:::dark
+H2["H2　旧缓存"]:::dark
+H1 --> H2
+H3["H3　居住记录"]:::dark
+H2 --> H3
+H4["H4　旧语音"]:::dark
+H3 --> H4
+H5["H5　回执室"]:::dark
+H4 --> H5
+H6a["H6a　留下一份可读记录"]:::choice
+H5 -->|二选一| H6a
+H6b["H6b　回去，保留所知"]:::choice
+H5 -->|二选一| H6b
+classDef main fill:#e3f5ee,color:#13463d,stroke:#529887
+classDef choice fill:#ffecdf,color:#8b321b,stroke:#b04a25
+classDef optional fill:#f4e6f4,color:#532653,stroke:#805280
+classDef dark fill:#1c303f,color:#f1f2ee,stroke:#668092
