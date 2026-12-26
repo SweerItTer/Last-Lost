@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>《本地任务》</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d1519;color:#d3eee3;font:15px system-ui;min-height:100vh;display:grid;place-items:center}main{width:min(94vw,900px)}header,footer{display:flex;justify-content:space-between;align-items:center;padding:14px 0;gap:12px} small{color:#83a5a3;letter-spacing:.06em}button{background:#182c32;border:1px solid #395955;color:#d3eee3;padding:6px 12px;cursor:pointer}.stage{position:relative;border:2px solid #43645f;background:#12181d;box-shadow:0 14px 65px #05090b}canvas{width:100%;display:block;image-rendering:pixelated}.hud{position:absolute;top:4%;left:4%;right:4%;display:flex;justify-content:space-between;pointer-events:none}.tag{background:#10262be9;padding:6px 10px;border:1px solid #80b2a9;font:clamp(10px,1.7vw,15px) monospace}#msg{position:absolute;bottom:4%;left:4%;right:4%;background:#152a2af2;border:1px solid #799b93;padding:10px 14px;min-height:45px;font-size:clamp(11px,2vw,16px);white-space:pre-line}#map{position:absolute;top:15%;left:14%;right:14%;background:#101d23f7;border:1px solid #7f9f96;padding:14px 22px;line-height:1.9}footer{font-size:13px;color:#96b3ae}
+</style>
+<main><header><strong>本地任务</strong><small>LOCAL TASK / v0.1</small></header><div class=stage><canvas id=screen width=384 height=216></canvas><div class=hud><span class=tag id=loc></span><span class=tag id=goal></span></div><div id=todo hidden style="position:absolute;top:15%;left:14%;right:14%;background:#101d23f7;border:1px solid #7f9f96;padding:14px 22px;line-height:1.9;white-space:pre-line"></div><div id=map hidden role=status></div><div id=msg role=status></div></div><footer><span>WASD / 方向键 移动　Shift 冲刺　E 交互　M 地图　J / Tab 待办</span><button id=skin>外观：鲸</button><button id=restart>重新开始</button></footer></main>
+<script>
+/* Original pixel art; edit each eight-pixel row. "." is transparent. */
+(function(g){
+const bright={o:'#304058',s:'#57708b',l:'#ffe3ac',b:'#a4daca',w:'#fff7db',r:'#ea7775',a:'#f4ba54',d:'#70688e',n:'#879ea1'};
+const dim={o:'#151d27',s:'#323d48',l:'#78634f',b:'#51686b',w:'#c1b898',r:'#a85856',a:'#ae7c4e',d:'#4d4559',n:'#384447'};
+const art={
+floor:['nnnnnnns','nbbbbbbs','nbbbbbbs','nbbbn bbs'.replace(' ',''),'nbbbbbbs','nbbbbbbs','nbbbbbbs','ssssssss'],
+wall:['ssssssss','snnnnsnn','snnnnsnn','ssssssss','nnsnnnns','nnsnnnns','ssssssss','oooooooo'],
+door:['.oooooo.','.olllso.','.olnnlo.','.olnnlo.','.ollllo.','.olllao.','.ollllo.','oooooooo'],
+seam:['ssssssss','snnnnsnn','snnnnsnn','ssssssss','nnsnnnns','nnsnnnns','ssrsssss','oooooooo'],
+cabinet:['.oooooo.','oll l llo'.replace(/ /g,''),'ossss sso'.replace(' ',''),'olall alo'.replace(' ',''),'ossss sso'.replace(' ',''),'olall alo'.replace(' ',''),'oooooooo','.o....o.'],
+painting:['........','.oooooo.','.olwwlo.','.olbalo.','.obrbro.','.ollllo.','.oooooo.','........'],
+safe:['.oooooo.','osnnnnso','onssnsno','onsana no'.replace(' ',''),'onssnsno','osnnnnso','oooooooo','.o....o.'],
+terminal:['.ooooo..','osbbbo..','obwbbo..','obb bbo..'.replace(' ',''),'.ooooo..','...s....','.osnso..','ooooooo.'],
+arrow:['...w....','...ww...','...wa w..'.replace(' ',''),'wwwwaaw.','waaaaaw.','wwwwaw..','...ww...','...w....'],
+key:['.oo.....','ollo....','olwo....','.oloooo.','..ollllo','...oooao','......o.','........'],
+crate:['.oooooo.','olaaaalo','oaloaalo','oal loao'.replace(' ',''),'oaloaalo','olaaaalo','oooooooo','........'],
+whale:['......o.','.....obo','..oooobo','.obbbbo.','obwbbbbo','obwbbbo.','.owwwo..','..ooo...'],
+dragon:['.o..o...','ob oob o..'.replace(/ /g,''),'.obbbbo.','obwbbbo.','obbbbao.','.oobbo..','.obbooo.','..oo....'],
+lady:['..ooo...','.ordro..','orrrrro.','.owowo..','..owo...','.odddo..','odwwddo.','.oo.oo..']
+};
+const tidy={'floor':{3:'nbbbnbbs'},cabinet:{1:'ollllllo',2:'osssssso',3:'olallalo',4:'osssssso',5:'olallalo'},safe:{3:'onsanano'},terminal:{3:'obbbbo..'},arrow:{2:'...waw..'},crate:{3:'oalllaao'},dragon:{1:'oboobo..'}};
+for(const [id,rows] of Object.entries(tidy)) for(const [i,row] of Object.entries(rows)) art[id][i]=row;
+function draw(ctx,id,x,y,w,h=w,dark=false){
+ const rows=art[id];if(!rows)return false;const p=dark?dim:bright;
+ for(let r=0;r<8;r++) for(let c=0;c<8;c++){const color=p[rows[r][c]];if(!color)continue;
+ const i=Math.floor(c*w/8),j=Math.floor(r*h/8);
+ ctx.fillStyle=color;ctx.fillRect(x+i,y+j,Math.floor((c+1)*w/8)-i,Math.floor((r+1)*h/8)-j);
+ }return true;
+}
+g.PixelKit={draw,art,bright,dim};
+})(globalThis);
+
+const cv=document.querySelector('#screen'), c=cv.getContext('2d'), el=id=>document.getElementById(id);
+const R={
+ work:{label:'01 / 工作间',walls:[[93,53,42,31],[136,111,47,24],[224,52,36,24]],objs:[
+ ['cabinet',62,81,'矮柜'],['tray',267,121,'投递台'],['door',347,110,'出口'],['seam',316,64,'侧门']]},
+ hall:{label:'?? / 维护层',walls:[[95,57,12,58],[137,108,28,9],[218,80,12,62],[267,51,14,35]],objs:[['return',38,139,'返回'],['door',348,110,'归档入口'],['terminal',175,68,'暂停的终端']]},
+ archive:{label:'03 / 归档',walls:[[94,51,39,15],[253,127,38,12]],objs:[['return',37,139,'返回'],['picture',103,109,'投递清单'],['safe',213,73,'原始记录'],['cabinet',325,106,'回收夹']]}
+};
+const keys=new Set;const tasks=['在矮柜里找件「看起来对的东西」','把东西送到投递台','确认交付（然后继续）'];
+let s,skin=0,last=0,dt=0,time=0,fade=0,sparks=[];
+const intro='今天只有一份任务。去矮柜取货，再送到投递台。';
+function msg(t){s.line=t;el('msg').textContent=t}
+function reset(){keys.clear();s={room:'work',x:45,y:117,dx:1,dy:0,dash:0,cool:0,flag:{},visited:new Set(['work']),line:intro};fade=0;sparks=[];el('map').hidden=true;el('todo').hidden=true;msg(intro);ui()}
+function ui(){document.querySelector('.hud').style.display=s.room==='work'?'':'none';const flags=['key','delivered','done'];let i=flags.findIndex(k=>!s.flag[k]);el('todo').textContent='本地待办\n'+tasks.map((v,j)=>s.flag[flags[j]]?'✓ '+v:(i===j?'□ '+v:'· 未分配')).join('\n');if(s.room!=='work')el('todo').hidden=true;el('loc').textContent=R[s.room].label;el('goal').textContent=s.room==='work'?(s.flag.done?'工作已完成':s.flag.delivered?'到出口确认':s.flag.key?'把包裹送到投递台':'取走包裹'):s.room==='archive'?((['list','record','end'].filter(k=>s.flag[k]).length)+'/3 档案'):'引导信号丢失';el('map').textContent=['工作间','维护层','归档'].map((n,i)=>{let k=Object.keys(R)[i];return (k===s.room?'▣ ':s.visited.has(k)?'■ ':'□ ')+(s.visited.has(k)?n:'未探明')}).join(' → ')}
+function enter(room,x,y,t){s.room=room;s.x=x;s.y=y;s.dash=0;s.cool=0;s.visited.add(room);fade=.53;sparks=[];msg(t);ui()}
+function near(){return R[s.room].objs.map(o=>[o,Math.hypot(s.x-o[1],s.y-o[2])]).sort((a,b)=>a[1]-b[1]).find(z=>z[1]<22)?.[0]}
+function act(){
+ const o=near();if(!o)return;
+ let k=o[0], f=s.flag;
+ if(s.room==='work'){
+  if(k==='cabinet'){if(!f.key){f.key=true;msg('取到一个暖乎乎的小包裹。')}else msg('柜子已经空了。')}
+  if(k==='tray'){if(f.delivered)msg('投递台：已签收。');else if(f.key){f.delivered=true;msg('签收成功。请前往东侧出口。')}else msg('投递台亮着，东西还没来。')}
+  if(k==='door'){if(f.delivered){f.done=true;msg('任务完成。\n「下次也请你帮我送。」　你可以离开，也可以继续走走。')}else msg('出口在等待投递回执。')}
+  if(k==='seam')msg('无法从此处打开。');
+ }else if(s.room==='hall'){
+  if(k==='return')enter('work',284,91,'工作间还亮着。');
+  if(k==='door')enter('archive',56,139,'这里原本不在给你的地图上。');
+  if(k==='terminal')msg('终端：外侧进程仍在等待。\n有一条指引折返，却没有来时的记录。');
+ }else{
+  if(k==='return')enter('hall',321,118,'维护层。出口还在刚才的位置。');
+  if(k==='picture'){f.list=true;msg('投递清单：06:40，把包裹送到空房。\n备注：「别让它知道里面是什么。」')}
+  if(k==='safe'){if(f.list){f.record=true;msg('原始记录：包裹是那间空房的最后一段求救录音。\n签收人：无。删除请求：已受理。')}else msg('保险箱需要核对一条投递记录。')}
+  if(k==='cabinet'){if(f.record){f.end=true;msg('你把录音从回收夹里取回来。\n这一次，你没有替那个人按下「完成」。')}else msg('回收夹暂未打开。')}
+ }
+ ui()
+}
+function blocked(x,y){return x<23||x>362||y<49||y>171||R[s.room].walls.some(([a,b,w,h])=>x+5>a&&x-5<a+w&&y+4>b&&y-4<b+h)||(s.room==='work'&&x+5>=313&&y<87&&y>47&&x-5<335)}
+function move(x,y){if(!blocked(x,s.y))s.x=x;if(!blocked(s.x,y))s.y=y}
+function dash(){if(s.cool<=0){s.dash=.18;s.cool=.48}}
+function step(n){
+ time+=n;fade=Math.max(0,fade-n);
+ if(!el('map').hidden||!el('todo').hidden)return;
+ let x=(+keys.has('d')+ +keys.has('arrowright')>0?1:0)-(+keys.has('a')+ +keys.has('arrowleft')>0?1:0),y=(+keys.has('s')+ +keys.has('arrowdown')>0?1:0)-(+keys.has('w')+ +keys.has('arrowup')>0?1:0);
+ if((x||y)&&s.dash<=0){let l=Math.hypot(x,y);s.dx=x/l;s.dy=y/l}
+ let fast=s.dash>0,scale=n*(fast?280:86);
+ s.cool=Math.max(0,s.cool-n);s.dash=Math.max(0,s.dash-n);
+ if(fast){if(s.room==='work'&&s.x>=282&&s.x<310&&s.y>=56&&s.y<=75&&s.dx>.8&&s.x+scale*s.dx>=307){enter('hall',48,139,'');return}
+  sparks.push([s.x,s.y,time]);move(s.x+scale*s.dx,s.y+scale*s.dy)
+ }else if(x||y)move(s.x+scale*s.dx,s.y+scale*s.dy)
+ sparks=sparks.filter(a=>time-a[2]<.15)
+}
+const palettes={work:['#364c4f','#8eb4a0','#a2c4a9','#587778','#f5dead','#48706f','#d5a57f'],hall:['#1e211c','#615735','#6f6240','#453c26','#bfa96a','#302f25','#867e68'],archive:['#171b25','#393f50','#43495b','#303441','#909caa','#242936','#676d82']};
+function rect(k,x,y,w,h){c.fillStyle=k;c.fillRect(x|0,y|0,w,h)}
+function stamp(name,x,y,p){
+ if(typeof PIXEL_ATLAS!=='undefined'&&PIXEL_ATLAS[name]){PIXEL_ATLAS[name].forEach((row,j)=>[...row].forEach((d,i)=>{if(d!=='.')rect(p[parseInt(d,16)%p.length],x+i,y+j,1,1)}));return true}
+}
+function prop(k,x,y,p){
+ let [ink,lo,hi,mid,light,deep,accent]=p;
+ if(k==='seam'){rect(ink,x-3,y-14,21,27);rect(mid,x,y-12,15,24);rect(lo,x+1,y-11,1,22);rect(light,x+12,y+4,2,2);rect(hi,x+8,y-13,5,1);return}
+ const asset={return:'door',picture:'painting',tray:'crate'}[k]||k;
+ if(window.PixelKit&&PixelKit.draw(c,asset,x-12,y-15,24,24,s.room!=='work'))return;
+ if(stamp(k,x-8,y-11,p))return;
+ rect(ink,x-10,y+3,23,6);
+ if(k==='door'||k==='return'){rect(deep,x-9,y-14,18,22);rect(accent,x-7,y-12,14,18);rect(ink,x-5,y-9,10,13);rect(light,x+3,y-2,2,3);return}
+ if(k==='terminal'){rect(ink,x-10,y-13,20,17);rect(lo,x-8,y-11,16,11);rect(light,x-6,y-8,9,1);rect(mid,x-4,y+3,8,3);return}
+ rect(deep,x-10,y-10,20,15);rect(accent,x-9,y-9,18,11);rect(light,x-8,y-9,16,2);rect(ink,x-7,y-5,14,1);rect(ink,x-2,y-4,4,2);
+ if(k==='tray'&&s.flag.delivered)rect(light,x-3,y-13,6,4);
+}
+function draw(){
+ let p=palettes[s.room],[ink,lo,hi,mid,light,deep,accent]=p;
+ rect(ink,0,0,384,216);rect(mid,13,37,358,145);rect(deep,18,41,348,138);
+ for(let y=44;y<173;y+=12)for(let x=21;x<361;x+=12){rect(((x+y)/12|0)%2?lo:hi,x,y,12,12);if((x*7+y*3)%19<5)rect(mid,x+3,y+8,3,1)}
+ for(let i=0;i<7;i++){let x=30+i*50;rect(ink,x,38,34,5);rect(accent,x+3,39,28,1)}
+ if(s.room==='work'){
+  for(let j=0;j<4;j++){let x=37+j*93;rect(deep,x,48,10,8);rect(accent,x+2,47,6,6);rect(light,x+4,46,2,3)}
+  rect(mid,197,104,40,31);rect(light,199,106,36,27);rect(accent,202,109,30,21);rect(light,213,116,8,7);
+ }else if(s.room==='hall'){
+  for(let x=49;x<350;x+=53){rect(deep,x,48,24,3);rect(light,x+3,48,18,1)}
+  rect(deep,284,149,60,7);rect(accent,287,151,17,1);
+ }else{for(let j=0;j<5;j++){let x=51+j*61;rect(ink,x,51,18,4);rect(light,x+3,52,13,1)}}
+ for(const [x,y,w,h] of R[s.room].walls){rect(deep,x+3,y+4,w,h);rect(mid,x,y,w,h);rect(accent,x,y,w,h-5);rect(light,x+2,y+2,w-4,2);for(let j=6;j<w-3;j+=8)rect(mid,x+j,y+6,2,Math.min(7,h-8))}
+ for(const [kind,x,y] of R[s.room].objs)prop(kind,x,y,p)
+ if(s.room==='work'&&!s.flag.done){let ix=s.flag.delivered?2:s.flag.key?1:0,[,x,y]=R.work.objs[ix], b=Math.sin(time*6)*2;rect(ink,x-4,y-22+b,8,3);rect(light,x-3,y-22+b,6,2);rect(light,x-2,y-20+b,4,1);rect(ink,x-1,y-19+b,2,2)}
+ for(const a of sparks){c.globalAlpha=(1-(time-a[2])/.15)*.55;rect(light,a[0]-4,a[1]-6,8,6)}c.globalAlpha=1;
+ const x=s.x|0,y=s.y|0;
+ rect(ink,x-7,y+3,15,3);
+ PixelKit.draw(c,['whale','dragon','lady'][skin],x-10,y-14,20,20,s.room!=='work');
+ let o=near();if(o){let colors=['#b4ddd5',ink];rect(colors[1],x-5,y-22,11,9);c.fillStyle=colors[0];c.font='7px monospace';c.fillText('E',x-2,y-15);}
+ if(s.room!=='work'){let g=c.createRadialGradient(x,y,28,x,y,116);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(6,8,11,.82)');c.fillStyle=g;c.fillRect(13,37,358,145)}
+ if(fade>0){c.globalAlpha=Math.min(.82,fade*1.5);rect(ink,0,32,384,148);c.globalAlpha=1}
+}
+window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(['arrowleft','arrowright','arrowup','arrowdown','shift','w','a','s','d','m','e','escape','tab','j'].includes(k))e.preventDefault();keys.add(k);if(e.repeat)return;if(k==='shift'&&el('map').hidden&&el('todo').hidden){const vx=+(keys.has('d')||keys.has('arrowright'))- +(keys.has('a')||keys.has('arrowleft')),vy=+(keys.has('s')||keys.has('arrowdown'))- +(keys.has('w')||keys.has('arrowup'));if(vx||vy){let l=Math.hypot(vx,vy);s.dx=vx/l;s.dy=vy/l}dash()}if(k==='e'&&el('map').hidden&&el('todo').hidden)act();if(k==='m'){el('todo').hidden=true;el('map').hidden=!el('map').hidden}if((k==='j'||k==='tab')&&s.room==='work'){el('map').hidden=true;el('todo').hidden=!el('todo').hidden}if(k==='escape'){el('map').hidden=true;el('todo').hidden=true}});
+window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>keys.clear());
+el('skin').onclick=()=>{skin=(skin+1)%3;el('skin').textContent=['外观：鲸','外观：龙','外观：大小姐'][skin]};
+el('restart').onclick=reset;reset();
+function tick(t){dt=last?Math.min(.033,(t-last)/1000):0;last=t;step(dt);draw();requestAnimationFrame(tick)}requestAnimationFrame(tick);
+</script></html>
